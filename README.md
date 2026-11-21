@@ -14,20 +14,33 @@
 
 ## 安装
 
-把整个 `yousheng` 文件夹放到：
+一条命令，不用先下载任何东西，装完 DSH 自动发现，不用重启。
 
-- 全局：`~/.dsh/skills/yousheng`
-- 或项目：`<项目>/.dsh/skills/yousheng`
-
-重启 DSH，技能列表里会出现 `yousheng`。
-
-也可以用仓库里的一键安装：
+**macOS / Linux**
 
 ```bash
-./install.sh
+curl -fsSL https://cdn.jsdelivr.net/gh/yousheng776/yousheng@main/install.sh | sh
 ```
 
-它会把整个目录复制到 `~/.dsh/skills/yousheng`。
+**Windows**（PowerShell 窗口）
+
+```powershell
+irm https://cdn.jsdelivr.net/gh/yousheng776/yousheng@main/install.ps1 | iex
+```
+
+CDN 不通时，用这条直连 GitHub、不依赖任何 CDN 的版本（macOS / Linux）：
+
+```bash
+t=$(mktemp -d) && curl -fsSL https://github.com/yousheng776/yousheng/archive/refs/heads/main.tar.gz | tar -xz -C "$t" && sh "$t/yousheng-main/install.sh"; rm -rf "$t"
+```
+
+它会做四件事：下载到 `~/.dsh/skills/yousheng`、检查 Python 版本、装 Pillow 和 numpy、告诉你下一步。重复执行就是更新到最新版。
+
+只要求两样东西：**DeepSeek Harness 已经装好**，**Python 3.9 以上**。系统 Python 不允许直接装包时（Ubuntu 24.04、Homebrew 等），它会自动把依赖装进技能自带的 `.venv`，脚本会自己找过去，你不用管。
+
+不想用一条命令，也可以手动放：把整个 `yousheng` 文件夹放进 `~/.dsh/skills/yousheng`（或项目里的 `<项目>/.dsh/skills/yousheng`），再 `pip install -r requirements.txt`。
+
+豆包装不了，得你自己装并登录——Q 版和陪伴场景都要从豆包出图。
 
 ## 快速开始
 

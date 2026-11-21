@@ -7,9 +7,32 @@
 例：
   python3 process_ai.py raw.png assets/char/vow_calm.png 96 assets/faces/vow.png
 """
+import os
 import sys
-from PIL import Image, ImageDraw, ImageFilter
-import numpy as np
+from pathlib import Path
+
+
+def _use_skill_venv():
+    """Pillow/numpy 缺失时切到安装器建的 .venv 重新执行。"""
+    try:
+        import PIL  # noqa: F401
+        import numpy  # noqa: F401
+        return
+    except ImportError:
+        pass
+    here = Path(__file__).resolve()
+    dsh = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh"))
+    for venv in (here.parent.parent / ".venv", dsh / "skills" / "yousheng" / ".venv"):
+        exe = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if exe.exists() and Path(sys.prefix).resolve() != venv.resolve():
+            os.execv(str(exe), [str(exe), str(here)] + sys.argv[1:])
+    sys.exit("缺少 Pillow 或 numpy。在技能目录重跑 install.sh，或执行 python3 -m pip install pillow numpy")
+
+
+_use_skill_venv()
+
+from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
+import numpy as np  # noqa: E402
 
 
 def process(src_path, out_path, crop_bottom=0, face_path=None):
@@ -28,7 +51,7 @@ def process(src_path, out_path, crop_bottom=0, face_path=None):
     alpha = np.where(mask, 0, 255).astype(np.uint8)
     if crop_bottom:
         alpha[h - crop_bottom - 20:h, int(w * 0.5):w] = 0
-    a = Image.fromarray(alpha, "L").filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(0.7))
+    a = Image.fromarray(alpha).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(0.7))
     rgba = src.convert("RGBA")
     rgba.putalpha(a)
     arr2 = np.array(rgba).astype(np.float32)
@@ -37,7 +60,7 @@ def process(src_path, out_path, crop_bottom=0, face_path=None):
     rgb = arr2[:, :, :3]
     rgb_new = (rgb - (1.0 - al) * 255.0) / np.maximum(al, 0.02)
     arr2[:, :, :3] = np.where(edge, np.clip(rgb_new, 0, 255), rgb)
-    rgba = Image.fromarray(arr2.astype(np.uint8), "RGBA")
+    rgba = Image.fromarray(arr2.astype(np.uint8))
     bbox = a.getbbox()
     if bbox:
         rgba = rgba.crop((max(0, bbox[0] - 6), max(0, bbox[1] - 6),

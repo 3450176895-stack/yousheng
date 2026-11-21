@@ -6,9 +6,31 @@
 
 图片命名：cafe.png / library.png / classroom.png / home.png，也接受 jpg、jpeg、webp。
 """
+import os
 import sys
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+
+
+def _use_skill_venv():
+    """Pillow/numpy 缺失时切到安装器建的 .venv 重新执行。"""
+    try:
+        import PIL  # noqa: F401
+        import numpy  # noqa: F401
+        return
+    except ImportError:
+        pass
+    here = Path(__file__).resolve()
+    dsh = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh"))
+    for venv in (here.parent.parent / ".venv", dsh / "skills" / "yousheng" / ".venv"):
+        exe = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if exe.exists() and Path(sys.prefix).resolve() != venv.resolve():
+            os.execv(str(exe), [str(exe), str(here)] + sys.argv[1:])
+    sys.exit("缺少 Pillow 或 numpy。在技能目录重跑 install.sh，或执行 python3 -m pip install pillow numpy")
+
+
+_use_skill_venv()
+
+from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
 INBOX = ROOT / "doubao_inbox"
