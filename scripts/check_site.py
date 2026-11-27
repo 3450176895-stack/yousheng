@@ -23,7 +23,9 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
-SKILL = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh")) / "skills" / "yousheng"
+_SKILLS = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh")) / "skills"
+SKILL = next((p for p in (_SKILLS / "yousheng-new", _SKILLS / "yousheng") if (p / "templates").is_dir()),
+             _SKILLS / "yousheng-new")
 TPL_SCENES = SKILL / "templates" / "site" / "assets" / "scenes"
 TPL_WORDS = ["格芮芙", "MBCC-S-214", "鬼新娘", "无期迷途", "管风琴", "局长"]
 # 别人角色的设定。出现在任何角色站里都是错的，不分角色。

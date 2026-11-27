@@ -1,5 +1,5 @@
 #!/bin/sh
-# yousheng 技能安装器
+# yousheng-new 技能安装器
 #
 # 任意电脑一条命令：
 #   curl -fsSL https://raw.githubusercontent.com/3450176895-stack/yousheng/main/install.sh | sh
@@ -19,7 +19,7 @@ set -eu
 
 REPO="3450176895-stack/yousheng"
 BRANCH="main"
-NAME="yousheng"
+NAME="yousheng-new"
 pick_skills_dir() {
   if [ -n "${DSH_HOME:-}" ]; then printf '%s\n' "$DSH_HOME/skills"; return; fi
   for cand in \
@@ -55,7 +55,7 @@ esac
 
 if [ -z "$SRC" ]; then
   TMP=$(mktemp -d 2>/dev/null || mktemp -d -t ys) || die "无法创建临时目录"
-  say "正在下载 yousheng ..."
+  say "正在下载 yousheng-new ..."
 
   unpack() {
     u=$1; d=$2
@@ -173,7 +173,7 @@ say "安装完成。"
 say ""
 say "  技能目录：$DEST"
 say "  1. 豆包会在下一次启动时发现这个技能，装完重启一次豆包最稳。"
-say "  2. 在 DSH 里说：用 yousheng 给《作品》的某角色做一个陪伴站，输出到 ~/Documents/xxx"
+say "  2. 在 DSH 里说：用 yousheng-new 给《作品》的某角色做一个陪伴站，输出到 ~/Documents/xxx"
 say "  3. 出 Q 版和陪伴场景要用豆包桌面端，这个没法自动装，需要你自己登录豆包。"
 say ""
 say "更新到最新版：再跑一次这条命令即可。"

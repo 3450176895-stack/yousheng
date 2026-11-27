@@ -1,4 +1,4 @@
-# yousheng · 角色陪伴网站生成器
+# yousheng-new · 角色陪伴网站生成器
 
 用角色名和作品 IP 生成一个本地运行的陪伴式角色网站。
 
@@ -34,13 +34,13 @@ irm https://codeload.github.com/3450176895-stack/yousheng/tar.gz/refs/heads/main
 DSH_YOUSHENG_URL=https://你的地址/yousheng-skill.zip sh install.sh
 ```
 
-也可以让 AI 直接跑这一步，说一句「用这个地址装 yousheng」就够了。
+也可以让 AI 直接跑这一步，说一句「用这个地址装 yousheng-new」就够了。
 
 ## 快速开始
 
 对 AI 说：
 
-> 用 yousheng 给《作品》的某角色做一个陪伴网站，输出到 ~/Documents/xxx。
+> 用 yousheng-new 给《作品》的某角色做一个陪伴网站，输出到 ~/Documents/xxx。
 
 也可以手动：
 

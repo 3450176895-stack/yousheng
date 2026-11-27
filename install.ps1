@@ -1,4 +1,4 @@
-# yousheng 技能安装器（Windows / PowerShell）
+# yousheng-new 技能安装器（Windows / PowerShell）
 #
 # 任意电脑一条命令（PowerShell 窗口里粘贴回车）：
 #   git clone --depth 1 https://github.com/3450176895-stack/yousheng.git $env:TEMP\ys; powershell -ExecutionPolicy Bypass -File "$env:TEMP\ys\install.ps1"
@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 
 $Repo   = '3450176895-stack/yousheng'
 $Branch = 'main'
-$Name   = 'yousheng'
+$Name   = 'yousheng-new'
 function Get-SkillsDir {
     if ($env:DSH_HOME) { return (Join-Path $env:DSH_HOME 'skills') }
     $cands = @(
@@ -44,7 +44,7 @@ try {
         $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("yousheng-" + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $tmp -Force | Out-Null
         $srcUrl = if ($env:DSH_YOUSHENG_URL) { $env:DSH_YOUSHENG_URL } else { "https://github.com/$Repo/archive/refs/heads/$Branch.tar.gz" }
-        Say "正在下载 yousheng ..."
+        Say "正在下载 yousheng-new ..."
         if ($srcUrl -match '\.zip$') {
             $zip = Join-Path $tmp 'src.zip'
             try { Invoke-WebRequest -Uri $srcUrl -OutFile $zip -UseBasicParsing -TimeoutSec 180 }
@@ -139,7 +139,7 @@ try {
     Say '安装完成。'
     Say ''
     Say '  1. DSH 会自动发现这个技能，不用重启。'
-    Say '  2. 在 DSH 里说：用 yousheng 给《作品》的某角色做一个陪伴站，输出到 C:\Users\<你>\Documents\xxx'
+    Say '  2. 在 DSH 里说：用 yousheng-new 给《作品》的某角色做一个陪伴站，输出到 C:\Users\<你>\Documents\xxx'
     Say '  3. 出 Q 版和陪伴场景要用豆包桌面端，这个没法自动装，需要你自己登录豆包。'
     Say ''
     Say '更新到最新版：再跑一次这条命令即可。'

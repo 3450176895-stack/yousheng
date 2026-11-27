@@ -20,7 +20,8 @@ def _use_skill_venv():
         pass
     here = Path(__file__).resolve()
     dsh = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh"))
-    for venv in (here.parent.parent / ".venv", dsh / "skills" / "yousheng" / ".venv"):
+    for venv in (here.parent.parent / ".venv", dsh / "skills" / "yousheng-new" / ".venv",
+                dsh / "skills" / "yousheng" / ".venv"):
         exe = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         if exe.exists() and Path(sys.prefix).resolve() != venv.resolve():
             os.execv(str(exe), [str(exe), str(here)] + sys.argv[1:])
