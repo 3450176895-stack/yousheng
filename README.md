@@ -17,13 +17,13 @@
 macOS / Linux 一条命令。只用到 `github.com` 的 https，不走 raw 也不走 CDN，国内网络能通：
 
 ```bash
-git clone --depth 1 https://github.com/3450176895-stack/yousheng.git /tmp/ys && sh /tmp/ys/install.sh
+t=$(mktemp -d) && curl -fsSL --max-time 240 https://codeload.github.com/3450176895-stack/yousheng/tar.gz/refs/heads/main | tar -xz -C "$t" && sh "$t/yousheng-main/install.sh"
 ```
 
 Windows 在 PowerShell 里跑：
 
 ```powershell
-git clone --depth 1 https://github.com/3450176895-stack/yousheng.git C:\ys; powershell -ExecutionPolicy Bypass -File C:\ys\install.ps1
+irm https://codeload.github.com/3450176895-stack/yousheng/tar.gz/refs/heads/main -OutFile $env:TEMP\ys.tgz; tar.exe -xzf $env:TEMP\ys.tgz -C $env:TEMP; powershell -ExecutionPolicy Bypass -File "$env:TEMP\yousheng-main\install.ps1"
 ```
 
 装完 DSH 会自动发现技能，不用重启。更新到最新版就把同一条命令再跑一次。

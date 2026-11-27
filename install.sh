@@ -66,7 +66,7 @@ if [ -z "$SRC" ]; then
   SOURCES=""
   if [ -n "${DSH_YOUSHENG_URL:-}" ]; then SOURCES="$DSH_YOUSHENG_URL"; fi
   if [ -n "${DSH_YOUSHENG_MIRROR:-}" ]; then SOURCES="$SOURCES $DSH_YOUSHENG_MIRROR"; fi
-  SOURCES="$SOURCES https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
+  SOURCES="$SOURCES https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
 
   got=0
   if command -v curl >/dev/null 2>&1; then
