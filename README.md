@@ -8,13 +8,21 @@
 
 - DeepSeek Harness
 - Python 3.9 以上
-- Pillow、numpy
+- Pillow
 - 豆包桌面端。没有也能用，走 `doubao_inbox/` 的手动流程
 - Chrome 或 Edge，语音输入要 localhost
 
 ## 安装
 
 一条命令，不用先下载任何东西，装完 DSH 自动发现，不用重启。
+
+GitHub 拿不到的时候不用改代码。把技能包 zip 的直链交给安装器，换个源就行：
+
+```bash
+DSH_YOUSHENG_URL=https://你的地址/yousheng-skill.zip sh install.sh
+```
+
+zip 和 tar.gz 都认。也可以让 AI 直接执行这一步，你说一句「用这个地址装 yousheng」就够了。
 
 **macOS / Linux**
 

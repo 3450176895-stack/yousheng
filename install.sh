@@ -7,6 +7,9 @@
 # 国内网络慢可以换成 CDN：
 #   curl -fsSL https://cdn.jsdelivr.net/gh/yousheng776/yousheng@main/install.sh | sh
 #
+# 也可以换源，zip 和 tar.gz 都认：
+#   DSH_YOUSHENG_URL=https://你的地址/yousheng-skill.zip sh install.sh
+#
 # 已经在仓库目录里时也可以直接跑：./install.sh
 #
 # 要求：DeepSeek Harness 已安装，Python 3.9 以上。其余全自动。
@@ -40,32 +43,57 @@ if [ -z "$SRC" ]; then
   TMP=$(mktemp -d 2>/dev/null || mktemp -d -t ys) || die "无法创建临时目录"
   say "正在下载 yousheng ..."
 
-  TARBALL="https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
-  MIRROR="${DSH_YOUSHENG_MIRROR:-}"
+  unpack() {
+    u=$1; d=$2
+    case "$u" in
+      *.zip)
+        curl -fsSL --max-time 180 -o "$d/_pkg.zip" "$u" 2>/dev/null || return 1
+        if command -v unzip >/dev/null 2>&1; then
+          unzip -qo "$d/_pkg.zip" -d "$d" >/dev/null 2>&1 || return 1
+        elif command -v python3 >/dev/null 2>&1; then
+          python3 -m zipfile -e "$d/_pkg.zip" "$d" || return 1
+        else
+          return 1
+        fi
+        ;;
+      *)
+        curl -fsSL --max-time 180 "$u" 2>/dev/null | tar -xz -C "$d" 2>/dev/null || return 1
+        ;;
+    esac
+    return 0
+  }
+
+  SOURCES=""
+  if [ -n "${DSH_YOUSHENG_URL:-}" ]; then SOURCES="$DSH_YOUSHENG_URL"; fi
+  if [ -n "${DSH_YOUSHENG_MIRROR:-}" ]; then SOURCES="$SOURCES $DSH_YOUSHENG_MIRROR"; fi
+  SOURCES="$SOURCES https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
 
   got=0
   if command -v curl >/dev/null 2>&1; then
-    if curl -fsSL --max-time 120 "$TARBALL" | tar -xz -C "$TMP" 2>/dev/null; then got=1; fi
-    if [ "$got" -eq 0 ] && [ -n "$MIRROR" ]; then
-      say "主站失败，改用镜像 ..."
-      if curl -fsSL --max-time 120 "$MIRROR" | tar -xz -C "$TMP" 2>/dev/null; then got=1; fi
-    fi
+    for u in $SOURCES; do
+      if unpack "$u" "$TMP"; then got=1; break; fi
+      say "这个源没下载成，换下一个：$u"
+    done
   fi
 
   if [ "$got" -eq 0 ] && command -v git >/dev/null 2>&1; then
-    say "压缩包失败，改用 git clone ..."
+    say "压缩包都没成，改用 git clone ..."
     if git clone --depth 1 -q "https://github.com/$REPO.git" "$TMP/repo" 2>/dev/null; then
       SRC="$TMP/repo"
       got=1
     fi
   fi
 
-  [ "$got" -eq 1 ] || die "下载失败。检查网络，或设置 DSH_YOUSHENG_MIRROR 指向一个 tar.gz 镜像地址后重试。"
+  [ "$got" -eq 1 ] || die "下载失败。检查网络，或设置 DSH_YOUSHENG_URL 指向技能包地址后重试。"
 
   if [ -z "$SRC" ]; then
-    for cand in "$TMP/$NAME-$BRANCH" "$TMP"/*/; do
+    for cand in "$TMP/$NAME-$BRANCH" "$TMP/$NAME" "$TMP/.dsh/skills/$NAME"; do
       if [ -f "$cand/SKILL.md" ]; then SRC="$cand"; break; fi
     done
+    if [ -z "$SRC" ]; then
+      hit=$(find "$TMP" -maxdepth 5 -name SKILL.md -type f 2>/dev/null | head -1)
+      if [ -n "$hit" ]; then SRC=$(dirname "$hit"); fi
+    fi
   fi
 fi
 
