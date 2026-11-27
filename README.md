@@ -38,9 +38,11 @@ t=$(mktemp -d) && curl -fsSL https://github.com/yousheng776/yousheng/archive/ref
 
 只要求两样东西：**DeepSeek Harness 已经装好**，**Python 3.9 以上**。系统 Python 不允许直接装包时（Ubuntu 24.04、Homebrew 等），它会自动把依赖装进技能自带的 `.venv`，脚本会自己找过去，你不用管。
 
-不想用一条命令，也可以手动放：把整个 `yousheng` 文件夹放进 `~/.dsh/skills/yousheng`（或项目里的 `<项目>/.dsh/skills/yousheng`），再 `pip install -r requirements.txt`。
+不想用一条命令，也可以手动放：把整个 `yousheng` 文件夹放进 `~/.dsh/skills/yousheng`（或项目里的 `<项目>/.dsh/skills/yousheng`），再 `pip install -r requirements.txt
 
-豆包装不了，得你自己装并登录——Q 版和陪伴场景都要从豆包出图。
+只要 Pillow，不用 numpy。`。
+
+豆包装不了，得你自己装并登录。Q 版和陪伴场景都要从豆包出图。
 
 ## 快速开始
 
@@ -57,7 +59,18 @@ python3 scripts/scaffold.py \
   --app-name "站点名" --code "编号"
 ```
 
-然后按 `SKILL.md` 的七步走。模板里的示例角色和示例台词只用于跑通页面，交付前必须整份重写。
+然后按 `SKILL.md` 的七步走。
+
+脚手架默认把示例台词清成〔待填〕。页面照样能跑，但一条都不能留着交付，`tools/check_site.py` 会数给你看。
+
+## 两条检查
+
+```bash
+python3 tools/check_assets.py .   # 图片：对照表、尺寸、白边、占位图
+python3 tools/check_site.py .     # 交付：台词填完没、场景换了没、图片能开没
+```
+
+`check_assets.py` 会生成 `assets/_contact_sheet.jpg`，每套皮肤一行，画风统不统一一眼看得出。`assets/refs/` 里放了官方立绘的话，还会拼 `assets/_compare_<皮肤>.jpg`。
 
 ## 图片从哪来
 
@@ -75,7 +88,7 @@ python3 scripts/scaffold.py \
 ```
 SKILL.md              技能定义与七步流程
 references/           资料查法、豆包流程、去 AI、人设、素材、代码
-scripts/              scaffold、Q 版处理、场景接入
+scripts/              scaffold、Q 版处理、对照表、场景接入、交付总检
 templates/site/       站点模板（中性占位图）
 ```
 
@@ -83,6 +96,8 @@ templates/site/       站点模板（中性占位图）
 
 ```bash
 pip install -r requirements.txt
+
+只要 Pillow，不用 numpy。
 ```
 
 ## 许可

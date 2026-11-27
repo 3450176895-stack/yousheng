@@ -107,10 +107,10 @@ if [ -z "$PY" ]; then
   exit 0
 fi
 
-if "$PY" -c 'import PIL, numpy' >/dev/null 2>&1; then
-  say "Pillow 和 numpy 已就绪。"
+if "$PY" -c 'import PIL' >/dev/null 2>&1; then
+  say "Pillow 已就绪。"
 else
-  say "正在安装 Pillow 和 numpy ..."
+  say "正在安装 Pillow ..."
   if "$PY" -m pip install -q -r "$DEST/requirements.txt" 2>/dev/null; then
     say "依赖已装好。"
   elif "$PY" -m venv "$DEST/.venv" 2>/dev/null && \
@@ -119,7 +119,7 @@ else
   else
     say ""
     say "依赖没装上。请手动执行："
-    say "  $PY -m pip install pillow numpy"
+    say "  $PY -m pip install pillow"
     say "装好后再说一次技能就能用。"
     exit 0
   fi

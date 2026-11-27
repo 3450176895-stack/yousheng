@@ -85,14 +85,14 @@ try {
     }
 
     $pyArgs = if ($py -eq 'py') { @('-3') } else { @() }
-    & $py @pyArgs -c 'import PIL, numpy' 2>$null
+    & $py @pyArgs -c 'import PIL' 2>$null
     $hasDeps = ($LASTEXITCODE -eq 0)
 
     if ($hasDeps) {
-        Say 'Pillow 和 numpy 已就绪。'
+        Say 'Pillow 已就绪。'
     }
     else {
-        Say '正在安装 Pillow 和 numpy ...'
+        Say '正在安装 Pillow ...'
         $req = Join-Path $dest 'requirements.txt'
         & $py @pyArgs -m pip install -q -r $req 2>$null
         if ($LASTEXITCODE -eq 0) {
@@ -110,7 +110,7 @@ try {
             else {
                 Say ''
                 Say '依赖没装上。请手动在 PowerShell 里执行：'
-                Say "  $py -m pip install pillow numpy"
+                Say "  $py -m pip install pillow"
                 exit 0
             }
         }

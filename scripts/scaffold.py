@@ -10,6 +10,7 @@ rewritten for the real character before delivery.
 """
 import argparse
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -22,6 +23,42 @@ TOKENS = {
 }
 
 TEXT_SUFFIXES = {".html", ".css", ".js", ".md", ".json", ".txt", ".svg"}
+KEEP_KEYS = ("name", "code", "appName")
+CJK = re.compile("[\u4e00-\u9fff]")
+
+
+def scrub_persona(path: Path) -> int:
+    """把示例台词换成〔待填〕，保留结构和条数。
+
+    模板里的台词属于示例角色，直接留着会 OOC。换掉以后必须整份重写，
+    数量对得上，行数不变，页面照样能跑。
+    """
+    text = path.read_text(encoding="utf-8")
+    head = re.match(r"/\*.*?\*/", text, re.S)
+    if head:
+        text = text[head.end():].lstrip("\n")
+        text = ("/* 人格与台词库\n"
+                "   全部台词按人设重写，每条过 references/deai.md。\n"
+                "   句子长短、称呼、礼貌程度按人设定，不要套示例角色的写法。 */\n") + text
+    rows = text.split("\n")
+    out, hits = [], 0
+    for row in rows:
+        # 形如   '台词',
+        m = re.match(r"^(\s*)(['\"])(.*?)\2(\s*,?\s*)$", row)
+        # 形如   title: '鬼新娘',
+        kv = re.match(r"^(\s*)(\w+)(\s*:\s*)(['\"])(.*?)\4(\s*,?\s*)$", row)
+        if m and CJK.search(m.group(3)) and "〔" not in m.group(3):
+            out.append(f"{m.group(1)}{m.group(2)}〔待填〕{m.group(2)}{m.group(4)}")
+            hits += 1
+        elif kv and CJK.search(kv.group(5)) and "〔" not in kv.group(5) \
+                and kv.group(2) not in KEEP_KEYS:
+            out.append(f"{kv.group(1)}{kv.group(2)}{kv.group(3)}"
+                       f"{kv.group(4)}〔待填〕{kv.group(4)}{kv.group(6)}")
+            hits += 1
+        else:
+            out.append(row)
+    path.write_text("\n".join(out), encoding="utf-8")
+    return hits
 
 
 def replace_tokens(root: Path, values: dict) -> None:
@@ -44,6 +81,8 @@ def main() -> int:
     parser.add_argument("--app-name", default="", help="站点名，默认用角色名")
     parser.add_argument("--code", default="", help="角色编号，可留空")
     parser.add_argument("--force", action="store_true", help="输出目录非空时覆盖")
+    parser.add_argument("--keep-demo", action="store_true",
+                        help="保留模板示例台词，只用于调试页面。交付前必须重写")
     args = parser.parse_args()
 
     values = {
@@ -64,11 +103,14 @@ def main() -> int:
         shutil.rmtree(out)
     shutil.copytree(template, out)
     replace_tokens(out, values)
+    scrubbed = 0
+    if not args.keep_demo:
+        scrubbed = scrub_persona(out / "js" / "persona.js")
 
     # 豆包出图工具和收件箱
     skill_root = Path(__file__).resolve().parent.parent
     (out / "tools").mkdir(exist_ok=True)
-    for name in ("process_ai.py", "apply_scenes.py"):
+    for name in ("process_ai.py", "apply_scenes.py", "check_assets.py", "check_site.py"):
         shutil.copy2(skill_root / "scripts" / name, out / "tools" / name)
     (out / "assets" / "refs").mkdir(parents=True, exist_ok=True)
     inbox = out / "doubao_inbox"
@@ -81,14 +123,18 @@ def main() -> int:
 把每套皮肤的官方立绘发给豆包，先让它描述，再逐张出 Q 版。白底原图按
 `<皮肤>_<姿态>.png` 命名放进这里，例如 `vow_calm.png`、`vow_shy.png`。
 
-处理：
+处理（一套一次跑完）：
 
 ```bash
-python3 tools/process_ai.py vow_calm.png assets/char/vow_calm.png 96 assets/faces/vow.png
+python3 tools/process_ai.py vow_*.png --outdir assets/char
+python3 tools/check_assets.py .
 ```
 
 八种表情：calm、smile、shy、joy、sad、surprised、sleepy、frenzy。
 每套至少三个动作。提示词不写作品名和角色名。
+
+薄纱多的皮肤加 `--soft-white`。处理完看 `assets/_contact_sheet.jpg`，
+一眼能看出哪套画风不统一、哪张脚被裁。
 
 ## 场景
 
@@ -141,13 +187,16 @@ python3 tools/apply_scenes.py .
     )
 
     print(f"已生成：{out}")
+    if scrubbed:
+        print(f"台词已清空 {scrubbed} 条，换成〔待填〕。页面能跑，但每一条都要按人设重写。")
     print("接下来：")
     print("1. 按 references/research.md 查官方皮肤、语音和人设，官方图下载到 assets/refs/，填进 CHARACTER.md。")
     print("2. 把每套皮肤的立绘发给豆包，按 references/doubao.md 出 Q 版，放进 doubao_inbox/。")
     print("3. 小红书和抖音补二创，按 references/persona.md 写人设卡和语言库。")
     print("4. 每条语言过 references/deai.md 的自检表。")
     print("5. 重写 js/persona.js，改 js/app.js 的 SKINS 和 css 配色。")
-    print("6. 用豆包出四间场景，跑 tools/apply_scenes.py .，再起服务验收。")
+    print("6. 用豆包出四间场景，跑 tools/apply_scenes.py .。")
+    print("7. tools/check_assets.py . 过图片，tools/check_site.py . 过交付项，再起服务验收。")
     return 0
 
 
