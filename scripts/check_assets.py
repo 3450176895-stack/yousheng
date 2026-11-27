@@ -113,7 +113,10 @@ def main():
     for ri, (skin, items) in enumerate(order):
         y = PAD + ri * (THUMB_H + LABEL_H + PAD)
         d.text((PAD, y + THUMB_H // 2), skin, fill=(214, 200, 172), font=f_head)
-        print(f"[{skin}] {len(items)} 张")
+        thin = len(items) < 6
+        print(f"[{skin}] {len(items)} 张" + ("  ⚠ 表情少于六种，她会一直是同一张脸" if thin else ""))
+        if thin:
+            problems += 1
         for ci, p in enumerate(sorted(items)):
             x = HEAD_W + ci * (THUMB_W + PAD)
             im = Image.open(p).convert("RGBA")

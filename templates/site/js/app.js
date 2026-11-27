@@ -3,7 +3,7 @@
   'use strict';
 
   var $ = function (s, el) { return (el || document).querySelector(s); };
-  var STORE_KEY = 'gref.v2';
+  var STORE_KEY = 'ys.' + ((window.GF && GF.P && GF.P.name) || 'char');
 
   // 每套皮肤八种表情加至少三个动作，图从豆包来，按 exp 映射。
   var SKINS = {
@@ -459,7 +459,7 @@
     if (x) x.addEventListener('click', closeModal);
   }
 
-  function closeModal() { modal.hidden = true; modalCard.innerHTML = ''; }
+  function closeModal() { stopRadio(); modal.hidden = true; modalCard.innerHTML = ''; }
 
   modal.addEventListener('click', function (e) {
     var hot = e.target.closest ? e.target.closest('[data-z]') : null;
@@ -600,7 +600,7 @@
     openModal(html);
   }
 
-  /* ---------------- 管风琴 ---------------- */
+  /* ---------------- 弹奏 ---------------- */
 
   var actx = null;
   var MENDE = [
@@ -692,7 +692,6 @@
         tone(midiFreq(n), g.d, g.t, n === top ? 0.10 : 0.055);
       });
     });
-    herSay('门德尔松的。管风琴一响，我就想往你那边看。', { exp: 'joy', mood: 'joy' });
   }
 
   function playWeddingMarch() {
@@ -704,7 +703,7 @@
       tone(n.f, n.d * beat, t, 0.20);
       t += n.d * beat;
     });
-    // 低音踏板，撑住管风琴的厚度
+    // 低音踏板，撑住低频
     var starts = [];
     var acc = 0;
     MARCH.forEach(function (n) { starts.push(acc); acc += n.d * beat; });
@@ -713,10 +712,9 @@
     tone(130.81, 3.4, starts[14], 0.06);
     tone(174.61, 1.6, starts[21], 0.06);
     tone(130.81, 3.2, starts[21] + 3 * beat, 0.06);
-    herSay('这是开头那一段。后面的我还没练熟。', { exp: 'joy', mood: 'joy' });
   }
 
-  function openOrgan() {
+  function openInstrument(cfg) {
     var whites = [
       { n: 'C4', f: 261.63 }, { n: 'D4', f: 293.66 }, { n: 'E4', f: 329.63 },
       { n: 'F4', f: 349.23 }, { n: 'G4', f: 392.00 }, { n: 'A4', f: 440.00 },
@@ -726,57 +724,183 @@
       { i: 0, f: 277.18 }, { i: 1, f: 311.13 }, { i: 3, f: 369.99 },
       { i: 4, f: 415.30 }, { i: 5, f: 466.16 }
     ];
+    var tracks = cfg.tracks || [];
     var html = '<button class="x-btn" data-close type="button">×</button>' +
-      '<h3>管风琴</h3><p class="sub">琴键是凉的。按下去的时候，会有一点回声。</p>' +
+      '<h3>' + escapeHtml(cfg.title || '琴') + '</h3>' +
+      '<p class="sub">' + escapeHtml(cfg.sub || '') + '</p>' +
       '<div class="organ"><div class="organ-keys" id="organKeys">';
     whites.forEach(function (w) {
       html += '<button type="button" data-f="' + w.f + '" aria-label="' + w.n + '"></button>';
     });
-    blacks.forEach(function (b) {
-      html += '<button type="button" class="black" data-f="' + b.f + '" style="position:absolute;left:' +
-        ((b.i + 1) * 12.5) + '%;width:7.2%;transform:translateX(-50%);" aria-label="black"></button>';
+    blacks.forEach(function (b2) {
+      html += '<button type="button" class="black" data-f="' + b2.f + '" style="position:absolute;left:' +
+        ((b2.i + 1) * 12.5) + '%;width:7.2%;transform:translateX(-50%);" aria-label="black"></button>';
     });
-    html += '</div><div class="btn-row"><button class="btn primary" id="playMarch" type="button">婚礼进行曲</button>' +
-      '<button class="btn" id="playChorus" type="button">婚礼合唱</button>' +
-      '<button class="btn" data-close type="button">合上琴盖</button></div></div>';
+    html += '</div><div class="btn-row">';
+    tracks.forEach(function (t, i) {
+      html += '<button class="btn ' + (i === 0 ? 'primary' : '') + '" data-track="' + i + '" type="button">' +
+        escapeHtml(t.name) + '</button>';
+    });
+    html += '<button class="btn" data-close type="button">合上</button></div></div>';
     openModal(html);
     $('#organKeys').addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-f]');
-      if (!b) return;
-      tone(parseFloat(b.dataset.f), 0.7, 0);
-      b.classList.add('hit');
-      setTimeout(function () { b.classList.remove('hit'); }, 180);
+      var b2 = e.target.closest('button[data-f]');
+      if (!b2) return;
+      tone(parseFloat(b2.dataset.f), 0.7, 0);
+      b2.classList.add('hit');
+      setTimeout(function () { b2.classList.remove('hit'); }, 180);
     });
-    $('#playMarch').addEventListener('click', playMendelssohn);
-    $('#playChorus').addEventListener('click', playWeddingMarch);
+    modalCard.querySelectorAll('[data-track]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var t = tracks[parseInt(btn.dataset.track, 10)] || {};
+        if (t.kind === 'march') { playMendelssohn(); }
+        else if (t.kind === 'chorus') { playWeddingMarch(); }
+        else { tone(392, 1.2, 0); }
+        if (t.line) herSay(t.line, { exp: 'joy', mood: 'joy' });
+      });
+    });
   }
 
   /* ---------------- 邀约 ---------------- */
 
-  var PLACES = ['旧教堂的最后一排', '许愿石下', '钟楼顶层', '温室的花架旁', '泳池边', '管理局的天台', '玫瑰园的铁门前'];
-  var ACTS = ['听我弹一首曲子', '在桥上锁下两个人的名字', '看一次日落', '挑一枚纸做的戒指', '把捧花抛给你', '在长椅上坐到灯灭'];
+  function pickOne(arr) { return (arr && arr.length) ? arr[Math.floor(Math.random() * arr.length)] : ''; }
 
-  function makeInvite() {
+  function openLetter(cfg) {
     var d = new Date();
-    var place = PLACES[Math.floor(Math.random() * PLACES.length)];
-    var act = ACTS[Math.floor(Math.random() * ACTS.length)];
-    var time = ['傍晚六点', '晚上八点', '下午三点', '日落之前'][Math.floor(Math.random() * 4)];
-    return {
-      place: place, act: act, time: time,
-      text: '谨 邀\n局长\n于 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · ' + time + '\n' + place + '\n' + act
-    };
-  }
-
-  function openInvite() {
-    var inv = makeInvite();
+    var time = pickOne(cfg.times) || '傍晚六点';
+    var place = pickOne(cfg.places) || '';
+    var act = pickOne(cfg.acts) || '';
+    var text = '谨 邀\n' + (cfg.to || '') + '\n于 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · ' + time +
+      '\n' + place + '\n' + act;
     var html = '<div class="invite">' +
-      '<div class="kicker">奇诡话剧 · 私人邀约</div>' +
-      '<p class="inv-line">' + inv.text.replace(/\n/g, '<br>') + '</p>' +
-      '<div class="sign">格芮芙</div>' +
-      '<div class="wax">芮</div></div>' +
+      (cfg.kicker ? '<div class="kicker">' + escapeHtml(cfg.kicker) + '</div>' : '') +
+      '<p class="inv-line">' + escapeHtml(text).replace(/\n/g, '<br>') + '</p>' +
+      '<div class="sign">' + escapeHtml(cfg.sign || '') + '</div>' +
+      '<div class="wax">' + escapeHtml(cfg.sealed || '') + '</div></div>' +
       '<div class="btn-row"><button class="btn primary" data-close type="button">收下</button></div>';
     openModal(html);
-    herSay('我写了邀请函。火漆压得不太好，边缘有点歪。', { exp: 'smile', mood: 'smile' });
+    if (cfg.line) herSay(cfg.line, { exp: 'smile', mood: 'smile' });
+  }
+
+  /* 电台：白噪与粉噪，两个滑块调音量与厚度 */
+  var radioCtx = null, radioSrc = null, radioGain = null, radioFilter = null;
+
+  function stopRadio() {
+    if (radioSrc) { try { radioSrc.stop(); } catch (e) {} radioSrc = null; }
+  }
+
+  function startRadio(noise) {
+    stopRadio();
+    if (!radioCtx) radioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (radioCtx.state === 'suspended') radioCtx.resume();
+    var len = Math.floor(radioCtx.sampleRate * 2);
+    var buf = radioCtx.createBuffer(1, len, radioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    var last = 0;
+    for (var i = 0; i < len; i++) {
+      var w = Math.random() * 2 - 1;
+      if (noise === 'brown') { last = (last + 0.02 * w) / 1.02; data[i] = last * 3.2; }
+      else if (noise === 'pink') { last = 0.98 * last + 0.02 * w; data[i] = w * 0.4 + last * 1.6; }
+      else { data[i] = w * 0.6; }
+    }
+    var src = radioCtx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    var filt = radioCtx.createBiquadFilter();
+    filt.type = 'lowpass';
+    var lowEl = modalCard.querySelector('#rLow');
+    filt.frequency.value = 300 + (lowEl ? +lowEl.value * 20 : 1000);
+    var gain = radioCtx.createGain();
+    var gainEl = modalCard.querySelector('#rGain');
+    gain.gain.value = 0.05 + (gainEl ? +gainEl.value : 45) / 100 * 0.45;
+    src.connect(filt); filt.connect(gain); gain.connect(radioCtx.destination);
+    src.start();
+    radioSrc = src; radioGain = gain; radioFilter = filt;
+  }
+
+  function openRadio(cfg) {
+    var stations = cfg.stations || [{ name: cfg.title || '电台', noise: 'pink' }];
+    var html = '<button class="x-btn" data-close type="button">×</button>' +
+      '<h3>' + escapeHtml(cfg.title || '电台') + '</h3>' +
+      '<p class="sub">' + escapeHtml(cfg.sub || '') + '</p>' +
+      '<div class="stations" id="radioStations">';
+    stations.forEach(function (s, i) {
+      html += '<button type="button" data-station="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' +
+        escapeHtml(s.name) + '</button>';
+    });
+    html += '</div>' +
+      '<label class="radio-row"><span>音量</span><input id="rGain" type="range" min="0" max="100" value="45"></label>' +
+      '<label class="radio-row"><span>厚度</span><input id="rLow" type="range" min="0" max="100" value="50"></label>' +
+      '<div class="btn-row"><button class="btn primary" id="rPlay" type="button">开始收听</button>' +
+      '<button class="btn" id="rStop" type="button">停一下</button>' +
+      '<button class="btn" data-close type="button">关掉</button></div>';
+    openModal(html);
+    var now = 0;
+    var stEls = modalCard.querySelectorAll('[data-station]');
+    stEls.forEach(function (el) {
+      el.addEventListener('click', function () {
+        stEls.forEach(function (o) { o.classList.remove('on'); });
+        el.classList.add('on');
+        now = parseInt(el.dataset.station, 10);
+        if (radioSrc) { startRadio((stations[now] || {}).noise || 'pink'); }
+      });
+    });
+    modalCard.querySelector('#rPlay').addEventListener('click', function () {
+      startRadio((stations[now] || {}).noise || 'pink');
+      if (cfg.line) herSay(cfg.line, { exp: 'soft', mood: 'calm' });
+    });
+    modalCard.querySelector('#rStop').addEventListener('click', function () { stopRadio(); });
+    var g = modalCard.querySelector('#rGain');
+    var l = modalCard.querySelector('#rLow');
+    if (g) g.addEventListener('input', function () { if (radioGain) radioGain.gain.value = 0.05 + (+g.value / 100) * 0.45; });
+    if (l) l.addEventListener('input', function () { if (radioFilter) radioFilter.frequency.value = 300 + (+l.value) * 20; });
+    if (cfg.line) herSay(cfg.line, { exp: 'soft', mood: 'calm' });
+  }
+
+  function openCards(cfg) {
+    var cards = cfg.cards || [];
+    var html = '<button class="x-btn" data-close type="button">×</button>' +
+      '<h3>' + escapeHtml(cfg.title || '抽一张') + '</h3>' +
+      '<p class="sub">' + escapeHtml(cfg.sub || '') + '</p>' +
+      '<div class="card-stage" id="cardStage"><div class="card-back">' + escapeHtml(cfg.back || '牌背') + '</div></div>' +
+      '<div class="btn-row"><button class="btn primary" id="drawCard" type="button">抽一张</button>' +
+      '<button class="btn" data-close type="button">收起</button></div>';
+    openModal(html);
+    modalCard.querySelector('#drawCard').addEventListener('click', function () {
+      if (!cards.length) return;
+      var c = cards[Math.floor(Math.random() * cards.length)];
+      modalCard.querySelector('#cardStage').innerHTML = '<div class="card-face"><b>' +
+        escapeHtml(c.title || '') + '</b><p>' + escapeHtml(c.text || '') + '</p></div>';
+      if (c.line) herSay(c.line, { exp: 'smile', mood: 'smile' });
+    });
+  }
+
+  function getModules() { return (GF.P && GF.P.modules) || []; }
+
+  function openModule(i) {
+    var m = getModules()[i];
+    if (!m) return;
+    if (m.type === 'instrument') return openInstrument(m);
+    if (m.type === 'letter') return openLetter(m);
+    if (m.type === 'radio') return openRadio(m);
+    if (m.type === 'cards') return openCards(m);
+    openModal('<button class="x-btn" data-close type="button">×</button><h3>' +
+      escapeHtml(m.name || '专属') + '</h3><p class="sub">' + escapeHtml(m.sub || m.line || '') + '</p>');
+    if (m.line) herSay(m.line, { exp: 'smile', mood: 'smile' });
+  }
+
+  function renderCustomActs() {
+    var box = $('#customActs');
+    if (!box) return;
+    var list = getModules();
+    if (!list.length) {
+      box.innerHTML = '<button type="button" disabled><b>专属互动</b><i>还没配</i></button>';
+      return;
+    }
+    box.innerHTML = list.map(function (m, i) {
+      return '<button type="button" data-module="' + i + '"><b>' + escapeHtml(m.name || '专属') +
+        '</b><i>' + escapeHtml(m.short || '') + '</i></button>';
+    }).join('');
   }
 
   /* ---------------- 提醒 ---------------- */
@@ -859,7 +983,7 @@
     due.forEach(function (r) {
       herSay(GF.reminderLine(r.time, r.text), { exp: 'soft', mood: 'calm' });
       if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification('格芮芙', { body: r.time + ' · ' + r.text }); } catch (e) {}
+        try { new Notification(GF.P.name, { body: r.time + ' · ' + r.text }); } catch (e) {}
       }
       if (r.repeat === 'once') {
         state.reminders = state.reminders.filter(function (x) { return x.id !== r.id; });
@@ -1190,10 +1314,14 @@
 
   function buildLLMPrompt() {
     var s = SKINS[currentSkin];
+    var P = GF.P || {};
+    var voice = (P.llmVoice || '').trim() ||
+      '说话按她本人的习惯，句子长短和停顿都要像她，不要写成客服语气。';
     return [
-      '你在扮演《无期迷途》的格芮芙，MBCC-S-214，鬼新娘。',
-      '说话短，留白多，礼貌，遇事先想自己是不是做错了。谈婚礼会雀跃，谈童年会低落，紧张时句子会断。',
-      '称呼对方为局长。不用网络梗，不用破折号，不写露骨内容。亲密的话按好感分层。',
+      '你在扮演《' + (P.ip || '') + '》的' + (P.name || '') +
+        (P.code ? '，' + P.code : '') + (P.title ? '，' + P.title : '') + '。',
+      voice,
+      '称呼对方为' + (P.user || '你') + '。不用网络梗，不写露骨内容。亲密的话按好感分层。',
       '现在穿着「' + s.name + '」，亲密度 ' + GF.state.aff + '。',
       '只回一到三句话，用中文，不要解释设定，不要出戏。'
     ].join('\n');
@@ -1299,7 +1427,7 @@
 
   function notifyStudy(line) {
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('格芮芙 · 雅思', { body: line, tag: 'study' }); } catch (e) {}
+      try { new Notification(GF.P.name + ' · 学习', { body: line, tag: 'study' }); } catch (e) {}
     }
     if (document.hidden) flashTitle('该学雅思了');
   }
@@ -1430,6 +1558,7 @@
 
   function boot() {
     buildSkins();
+    renderCustomActs();
     buildPetals();
     var urlSkin = new URLSearchParams(location.search).get('skin');
     if (urlSkin && SKINS[urlSkin]) { state.skin = urlSkin; currentSkin = urlSkin; }
@@ -1453,7 +1582,7 @@
       }
     } else {
       sysSay(dateLine(now) + ' · ' + periodOf(now));
-      sysSay('奇诡话剧 · 第 壹 幕　登场：格芮芙');
+      sysSay((GF.P.stage || GF.P.ip || '') + ' · 登场：' + GF.P.name);
       setTimeout(function () {
         var own = GF.P.voice[currentSkin] && GF.P.voice[currentSkin].acquire;
         herSay(own || GF.opening(now), { exp: 'soft', mood: 'calm' });
@@ -1512,8 +1641,7 @@
     var act = b.dataset.act;
     if (act === 'touch') openTouch();
     if (act === 'companion') openFocus();
-    if (act === 'organ') openOrgan();
-    if (act === 'invite') openInvite();
+    if (b.dataset.module !== undefined) openModule(parseInt(b.dataset.module, 10));
     if (act === 'remind') openRemind();
     if (act === 'study') openStudy();
   });

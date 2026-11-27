@@ -20,10 +20,13 @@ TOKENS = {
     "永世爱恋": "{app_name}",
     "MBCC-S-214": "{code}",
     "无期迷途": "{ip}",
+    "鬼新娘": "{title}",
+    "奇诡话剧": "{stage}",
+    "局长": "{user}",
 }
 
 TEXT_SUFFIXES = {".html", ".css", ".js", ".md", ".json", ".txt", ".svg"}
-KEEP_KEYS = ("name", "code", "appName")
+KEEP_KEYS = ("name", "code", "appName", "title", "ip", "user")
 CJK = re.compile("[\u4e00-\u9fff]")
 
 
@@ -40,23 +43,28 @@ def scrub_persona(path: Path) -> int:
         text = ("/* 人格与台词库\n"
                 "   全部台词按人设重写，每条过 references/deai.md。\n"
                 "   句子长短、称呼、礼貌程度按人设定，不要套示例角色的写法。 */\n") + text
+    def clean(row: str) -> tuple:
+        keep = re.match(r"^(\s*)(name|title|code|appName|ip|user)\s*:", row)
+        if keep and len(keep.group(1)) <= 4:
+            return row, 0
+        hit = [0]
+
+        def sub(mm):
+            hit[0] += 1
+            return mm.group(1) + "〔待填〕" + mm.group(1)
+
+        row2 = re.sub(r"(['\"])([^'\"]*[\u4e00-\u9fff][^'\"]*)\1", sub, row)
+        return row2, hit[0]
+
     rows = text.split("\n")
     out, hits = [], 0
     for row in rows:
-        # 形如   '台词',
-        m = re.match(r"^(\s*)(['\"])(.*?)\2(\s*,?\s*)$", row)
-        # 形如   title: '鬼新娘',
-        kv = re.match(r"^(\s*)(\w+)(\s*:\s*)(['\"])(.*?)\4(\s*,?\s*)$", row)
-        if m and CJK.search(m.group(3)) and "〔" not in m.group(3):
-            out.append(f"{m.group(1)}{m.group(2)}〔待填〕{m.group(2)}{m.group(4)}")
-            hits += 1
-        elif kv and CJK.search(kv.group(5)) and "〔" not in kv.group(5) \
-                and kv.group(2) not in KEEP_KEYS:
-            out.append(f"{kv.group(1)}{kv.group(2)}{kv.group(3)}"
-                       f"{kv.group(4)}〔待填〕{kv.group(4)}{kv.group(6)}")
-            hits += 1
-        else:
+        if "〔" in row:
             out.append(row)
+            continue
+        row2, n = clean(row)
+        hits += n
+        out.append(row2)
     path.write_text("\n".join(out), encoding="utf-8")
     return hits
 
@@ -80,6 +88,9 @@ def main() -> int:
     parser.add_argument("--out", required=True, help="输出目录")
     parser.add_argument("--app-name", default="", help="站点名，默认用角色名")
     parser.add_argument("--code", default="", help="角色编号，可留空")
+    parser.add_argument("--title", default="", help="角色称号，例如鬼新娘")
+    parser.add_argument("--stage", default="", help="阵营或剧目名，默认用作品名")
+    parser.add_argument("--user", default="你", help="她对你的称呼，默认你")
     parser.add_argument("--force", action="store_true", help="输出目录非空时覆盖")
     parser.add_argument("--keep-demo", action="store_true",
                         help="保留模板示例台词，只用于调试页面。交付前必须重写")
@@ -90,6 +101,9 @@ def main() -> int:
         "ip": args.ip,
         "app_name": args.app_name or f"{args.name} · 陪伴",
         "code": args.code or "UNKNOWN",
+        "title": args.title or args.name,
+        "stage": args.stage or args.ip,
+        "user": args.user or "你",
     }
 
     template = Path(__file__).resolve().parent.parent / "templates" / "site"
@@ -106,6 +120,20 @@ def main() -> int:
     scrubbed = 0
     if not args.keep_demo:
         scrubbed = scrub_persona(out / "js" / "persona.js")
+
+    # 记下这次填的身份，检查脚本靠它排除误报
+    (out / "character.json").write_text(
+        json.dumps({
+            "character": values["name"],
+            "ip": values["ip"],
+            "title": values["title"],
+            "stage": values["stage"],
+            "code": values["code"],
+            "user": values["user"],
+            "appName": values["app_name"],
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
     # 豆包出图工具和收件箱
     skill_root = Path(__file__).resolve().parent.parent

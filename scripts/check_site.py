@@ -61,6 +61,39 @@ def check_text():
                 notes.append(f"{f.name} 里出现模板词「{w}」，确认该不该留")
 
 
+def modules_blob():
+    p = ROOT / "js" / "persona.js"
+    if not p.exists():
+        return ""
+    t = p.read_text(encoding="utf-8")
+    i = t.find("modules: [")
+    if i < 0:
+        return ""
+    depth = 0
+    for j in range(i + len("modules: "), len(t)):
+        c = t[j]
+        if c == "[":
+            depth += 1
+        elif c == "]":
+            depth -= 1
+            if depth == 0:
+                return t[i:j + 1]
+    return t[i:]
+
+
+def check_modules():
+    blob = modules_blob()
+    if not blob:
+        errors.append("persona.js 里没有 modules，专属互动一个都没配，别拿通用按钮交付")
+        return
+    n = blob.count("type:")
+    if n < 2:
+        errors.append(f"专属互动只有 {n} 个。每个角色配两到三个，按人设写")
+    for w in ("管风琴", "火漆", "奇诡话剧"):
+        if w in blob:
+            errors.append(f"modules 里还留着模板的「{w}」。这套互动是别的角色的，必须整组换掉")
+
+
 def check_chars():
     char = ROOT / "assets" / "char"
     if not char.exists():
@@ -102,6 +135,7 @@ def check_scenes():
 
 def main():
     check_text()
+    check_modules()
     check_chars()
     check_scenes()
 
