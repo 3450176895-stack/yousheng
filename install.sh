@@ -20,8 +20,22 @@ set -eu
 REPO="3450176895-stack/yousheng"
 BRANCH="main"
 NAME="yousheng"
-DSH_ROOT="${DSH_HOME:-$HOME/.dsh}"
-DEST="$DSH_ROOT/skills/$NAME"
+pick_skills_dir() {
+  if [ -n "${DSH_HOME:-}" ]; then printf '%s\n' "$DSH_HOME/skills"; return; fi
+  for cand in \
+    "$HOME/Library/Application Support/Doubao/Default/.doubao/agent_mode/workspace/.skills" \
+    "$HOME/Library/Application Support/Doubao/"*"/.doubao/agent_mode/workspace/.skills" \
+    "$HOME/AppData/Local/Doubao/Default/.doubao/agent_mode/workspace/.skills" \
+    "$HOME/.doubao/agent_mode/workspace/.skills" \
+    "$HOME/.dsh/skills"
+  do
+    if [ -d "$cand" ]; then printf '%s\n' "$cand"; return; fi
+  done
+  printf '%s\n' "$HOME/.dsh/skills"
+}
+
+SKILLS_DIR=$(pick_skills_dir)
+DEST="$SKILLS_DIR/$NAME"
 
 say() { printf '%s\n' "$*"; }
 die() { printf '\n[失败] %s\n' "$*" >&2; exit 1; }
@@ -100,7 +114,7 @@ fi
 [ -n "$SRC" ] && [ -f "$SRC/SKILL.md" ] || die "源码不完整，找不到 SKILL.md。"
 
 # ---- 2. 装进 DSH 技能目录 ----
-mkdir -p "$DSH_ROOT/skills" || die "无法创建 $DSH_ROOT/skills"
+mkdir -p "$SKILLS_DIR" || die "无法创建 $SKILLS_DIR"
 
 same=0
 if [ -d "$DEST" ] && [ "$(cd "$SRC" && pwd -P)" = "$(cd "$DEST" && pwd -P)" ]; then same=1; fi
@@ -157,7 +171,8 @@ fi
 say ""
 say "安装完成。"
 say ""
-say "  1. DSH 会自动发现这个技能，不用重启。"
+say "  技能目录：$DEST"
+say "  1. 豆包会在下一次启动时发现这个技能，装完重启一次豆包最稳。"
 say "  2. 在 DSH 里说：用 yousheng 给《作品》的某角色做一个陪伴站，输出到 ~/Documents/xxx"
 say "  3. 出 Q 版和陪伴场景要用豆包桌面端，这个没法自动装，需要你自己登录豆包。"
 say ""

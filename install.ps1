@@ -15,8 +15,19 @@ $ErrorActionPreference = 'Stop'
 $Repo   = '3450176895-stack/yousheng'
 $Branch = 'main'
 $Name   = 'yousheng'
-$dshRoot = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
-$dest   = Join-Path $dshRoot "skills\$Name"
+function Get-SkillsDir {
+    if ($env:DSH_HOME) { return (Join-Path $env:DSH_HOME 'skills') }
+    $cands = @(
+        (Join-Path $env:LOCALAPPDATA 'Doubao\Default\.doubao\agent_mode\workspace\.skills'),
+        (Join-Path $env:APPDATA 'Doubao\Default\.doubao\agent_mode\workspace\.skills'),
+        (Join-Path $env:USERPROFILE '.doubao\agent_mode\workspace\.skills'),
+        (Join-Path $env:USERPROFILE '.dsh\skills')
+    )
+    foreach ($c in $cands) { if ($c -and (Test-Path $c)) { return $c } }
+    return (Join-Path $env:USERPROFILE '.dsh\skills')
+}
+$skillsDir = Get-SkillsDir
+$dest   = Join-Path $skillsDir $Name
 
 function Say($m) { Write-Host $m }
 function Die($m) { Write-Host ''; Write-Host "[失败] $m" -ForegroundColor Red; exit 1 }
@@ -60,7 +71,6 @@ try {
     if (-not $src) { Die '源码不完整，找不到 SKILL.md。' }
 
     # ---- 2. 装进 DSH 技能目录 ----
-    $skillsDir = Join-Path $dshRoot 'skills'
     if (-not (Test-Path $skillsDir)) { New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null }
 
     if ((Resolve-Path $src).Path -eq (Resolve-Path $dest -ErrorAction SilentlyContinue).Path) {

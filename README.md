@@ -26,7 +26,7 @@ Windows 在 PowerShell 里跑：
 irm https://codeload.github.com/3450176895-stack/yousheng/tar.gz/refs/heads/main -OutFile $env:TEMP\ys.tgz; tar.exe -xzf $env:TEMP\ys.tgz -C $env:TEMP; powershell -ExecutionPolicy Bypass -File "$env:TEMP\yousheng-main\install.ps1"
 ```
 
-装完 DSH 会自动发现技能，不用重启。更新到最新版就把同一条命令再跑一次。
+装完重启一次豆包，技能才会出现在新对话里。更新到最新版就把同一条命令再跑一次。
 
 没 git 的时候，用技能包直链，zip 和 tar.gz 都认：
 
