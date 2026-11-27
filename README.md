@@ -14,43 +14,27 @@
 
 ## 安装
 
-一条命令，不用先下载任何东西，装完 DSH 自动发现，不用重启。
+macOS / Linux 一条命令。只用到 `github.com` 的 https，不走 raw 也不走 CDN，国内网络能通：
 
-GitHub 拿不到的时候不用改代码。把技能包 zip 的直链交给安装器，换个源就行：
+```bash
+git clone --depth 1 https://github.com/3450176895-stack/yousheng.git /tmp/ys && sh /tmp/ys/install.sh
+```
+
+Windows 在 PowerShell 里跑：
+
+```powershell
+git clone --depth 1 https://github.com/3450176895-stack/yousheng.git C:\ys; powershell -ExecutionPolicy Bypass -File C:\ys\install.ps1
+```
+
+装完 DSH 会自动发现技能，不用重启。更新到最新版就把同一条命令再跑一次。
+
+没 git 的时候，用技能包直链，zip 和 tar.gz 都认：
 
 ```bash
 DSH_YOUSHENG_URL=https://你的地址/yousheng-skill.zip sh install.sh
 ```
 
-zip 和 tar.gz 都认。也可以让 AI 直接执行这一步，你说一句「用这个地址装 yousheng」就够了。
-
-**macOS / Linux**
-
-```bash
-curl -fsSL https://cdn.jsdelivr.net/gh/yousheng776/yousheng@main/install.sh | sh
-```
-
-**Windows**（PowerShell 窗口）
-
-```powershell
-irm https://cdn.jsdelivr.net/gh/yousheng776/yousheng@main/install.ps1 | iex
-```
-
-CDN 不通时，用这条直连 GitHub、不依赖任何 CDN 的版本（macOS / Linux）：
-
-```bash
-t=$(mktemp -d) && curl -fsSL https://github.com/yousheng776/yousheng/archive/refs/heads/main.tar.gz | tar -xz -C "$t" && sh "$t/yousheng-main/install.sh"; rm -rf "$t"
-```
-
-它会做四件事：下载到 `~/.dsh/skills/yousheng`、检查 Python 版本、装 Pillow 和 numpy、告诉你下一步。重复执行就是更新到最新版。
-
-只要求两样东西：**DeepSeek Harness 已经装好**，**Python 3.9 以上**。系统 Python 不允许直接装包时（Ubuntu 24.04、Homebrew 等），它会自动把依赖装进技能自带的 `.venv`，脚本会自己找过去，你不用管。
-
-不想用一条命令，也可以手动放：把整个 `yousheng` 文件夹放进 `~/.dsh/skills/yousheng`（或项目里的 `<项目>/.dsh/skills/yousheng`），再 `pip install -r requirements.txt
-
-只要 Pillow，不用 numpy。`。
-
-豆包装不了，得你自己装并登录。Q 版和陪伴场景都要从豆包出图。
+也可以让 AI 直接跑这一步，说一句「用这个地址装 yousheng」就够了。
 
 ## 快速开始
 

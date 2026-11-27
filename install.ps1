@@ -1,7 +1,10 @@
 # yousheng 技能安装器（Windows / PowerShell）
 #
 # 任意电脑一条命令（PowerShell 窗口里粘贴回车）：
-#   irm https://raw.githubusercontent.com/yousheng776/yousheng/main/install.ps1 | iex
+#   git clone --depth 1 https://github.com/3450176895-stack/yousheng.git $env:TEMP\ys; powershell -ExecutionPolicy Bypass -File "$env:TEMP\ys\install.ps1"
+#
+# 也可以换源，zip 和 tar.gz 都认：
+#   $env:DSH_YOUSHENG_URL='https://你的地址/yousheng-skill.zip'; .\install.ps1
 #
 # 已经在仓库目录里时也可以直接跑：powershell -ExecutionPolicy Bypass -File .\install.ps1
 #
@@ -9,7 +12,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$Repo   = 'yousheng776/yousheng'
+$Repo   = '3450176895-stack/yousheng'
 $Branch = 'main'
 $Name   = 'yousheng'
 $dshRoot = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
@@ -29,24 +32,29 @@ try {
     else {
         $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("yousheng-" + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $tmp -Force | Out-Null
-        $tgz = Join-Path $tmp 'src.tar.gz'
-        Say '正在下载 yousheng ...'
-        $url = "https://github.com/$Repo/archive/refs/heads/$Branch.tar.gz"
-        try {
-            Invoke-WebRequest -Uri $url -OutFile $tgz -UseBasicParsing -TimeoutSec 120
+        $srcUrl = if ($env:DSH_YOUSHENG_URL) { $env:DSH_YOUSHENG_URL } else { "https://github.com/$Repo/archive/refs/heads/$Branch.tar.gz" }
+        Say "正在下载 yousheng ..."
+        if ($srcUrl -match '\.zip$') {
+            $zip = Join-Path $tmp 'src.zip'
+            try { Invoke-WebRequest -Uri $srcUrl -OutFile $zip -UseBasicParsing -TimeoutSec 180 }
+            catch { Die "下载失败：$($_.Exception.Message)。检查网络后重试。" }
+            try { Expand-Archive -Path $zip -DestinationPath $tmp -Force }
+            catch { Die "解压失败：$($_.Exception.Message)" }
         }
-        catch {
-            Die "下载失败：$($_.Exception.Message)。检查网络后重试。"
+        else {
+            $tgz = Join-Path $tmp 'src.tar.gz'
+            try { Invoke-WebRequest -Uri $srcUrl -OutFile $tgz -UseBasicParsing -TimeoutSec 180 }
+            catch { Die "下载失败：$($_.Exception.Message)。检查网络后重试。" }
+            if (-not (Get-Command tar.exe -ErrorAction SilentlyContinue)) { Die '系统缺少 tar.exe（Windows 10 1803 以上自带）。' }
+            & tar.exe -xzf $tgz -C $tmp
+            if ($LASTEXITCODE -ne 0) { Die '解压失败。' }
         }
-        if (-not (Get-Command tar.exe -ErrorAction SilentlyContinue)) { Die '系统缺少 tar.exe（Windows 10 1803 以上自带）。' }
-        & tar.exe -xzf $tgz -C $tmp
-        if ($LASTEXITCODE -ne 0) { Die '解压失败。' }
         $cand = Join-Path $tmp "$Name-$Branch"
+        $hit = $null
         if (Test-Path (Join-Path $cand 'SKILL.md')) { $src = $cand }
         else {
-            $src = Get-ChildItem $tmp -Directory |
-                Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } |
-                Select-Object -First 1 -ExpandProperty FullName
+            $hit = Get-ChildItem $tmp -Recurse -Filter 'SKILL.md' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($hit) { $src = $hit.DirectoryName }
         }
     }
     if (-not $src) { Die '源码不完整，找不到 SKILL.md。' }

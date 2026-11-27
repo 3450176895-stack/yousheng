@@ -2,10 +2,10 @@
 # yousheng 技能安装器
 #
 # 任意电脑一条命令：
-#   curl -fsSL https://raw.githubusercontent.com/yousheng776/yousheng/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/3450176895-stack/yousheng/main/install.sh | sh
 #
 # 国内网络慢可以换成 CDN：
-#   curl -fsSL https://cdn.jsdelivr.net/gh/yousheng776/yousheng@main/install.sh | sh
+#   curl -fsSL https://cdn.jsdelivr.net/gh/3450176895-stack/yousheng@main/install.sh | sh
 #
 # 也可以换源，zip 和 tar.gz 都认：
 #   DSH_YOUSHENG_URL=https://你的地址/yousheng-skill.zip sh install.sh
@@ -17,7 +17,7 @@
 
 set -eu
 
-REPO="yousheng776/yousheng"
+REPO="3450176895-stack/yousheng"
 BRANCH="main"
 NAME="yousheng"
 DSH_ROOT="${DSH_HOME:-$HOME/.dsh}"
