@@ -16,6 +16,7 @@
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -25,6 +26,9 @@ ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
 SKILL = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh")) / "skills" / "yousheng"
 TPL_SCENES = SKILL / "templates" / "site" / "assets" / "scenes"
 TPL_WORDS = ["格芮芙", "MBCC-S-214", "鬼新娘", "无期迷途", "管风琴", "局长"]
+# 别人角色的设定。出现在任何角色站里都是错的，不分角色。
+BAN_WORDS = ["婚礼", "婚纱", "婚房", "教堂", "誓词", "雅思", "门德尔松",
+             "火漆", "狂厄", "永夜", "奇诡话剧", "局长", "鬼新娘"]
 ROOMS = ["cafe", "library", "classroom", "home"]
 
 errors, notes = [], []
@@ -41,7 +45,11 @@ def check_text():
     if not p.exists():
         errors.append("找不到 js/persona.js")
         return
-    todo = p.read_text(encoding="utf-8").count("〔待填〕")
+    body = p.read_text(encoding="utf-8")
+    for k in ("skins", "scenes", "chips", "idleLines", "modules"):
+        if k + ":" not in body:
+            errors.append(f"persona.js 缺 {k}，第零步没盘点完就开工了")
+    todo = body.count("〔待填〕")
     if todo:
         errors.append(f"台词还有 {todo} 条是〔待填〕，一条都没重写就交付了")
 
@@ -59,6 +67,9 @@ def check_text():
         for w in TPL_WORDS:
             if w and w != name and w in text:
                 notes.append(f"{f.name} 里出现模板词「{w}」，确认该不该留")
+        for w in BAN_WORDS:
+            if w and w != name and w in text:
+                errors.append(f"{f.name} 里出现「{w}」，这是别人角色的设定，必须换掉")
 
 
 def modules_blob():
@@ -123,14 +134,20 @@ def check_scenes():
     if not scenes.exists():
         errors.append("没有 assets/scenes")
         return
-    for room in ROOMS:
-        p = scenes / ("room_%s.jpg" % room)
-        if not p.exists():
-            errors.append(f"缺场景 room_{room}.jpg")
+    body = (ROOT / "js" / "persona.js").read_text(encoding="utf-8")
+    m = re.search(r"scenes: \[([\s\S]*?)\n    \]", body)
+    imgs = re.findall(r"img: '([^']+)'", m.group(1)) if m else []
+    if not imgs:
+        errors.append("persona.js 的 scenes 里一张图都没配")
+        return
+    for rel in imgs:
+        f = ROOT / rel
+        if not f.exists():
+            errors.append(f"场景图缺失：{rel}")
             continue
-        tpl = TPL_SCENES / p.name
-        if tpl.exists() and md5(p) == md5(tpl):
-            errors.append(f"room_{room}.jpg 还是模板示例场景，没换")
+        tpl = TPL_SCENES / f.name
+        if tpl.exists() and md5(f) == md5(tpl):
+            errors.append(f"{f.name} 还是模板示例图，按角色重画一张")
 
 
 def main():

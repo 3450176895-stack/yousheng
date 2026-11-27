@@ -5,68 +5,27 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var STORE_KEY = 'ys.' + ((window.GF && GF.P && GF.P.name) || 'char');
 
-  // 每套皮肤八种表情加至少三个动作，图从豆包来，按 exp 映射。
-  var SKINS = {
-    vow: {
-      name: '永世爱恋', short: '婚纱',
-      actor: true,
-      face: 'assets/char/avatar.png',
-      thumb: 'assets/char/bow.png',
-      line: '她站在教堂中央，白纱从积水的地面拖过去。',
-      exp: {
-        calm: 'idle', soft: 'expect', smile: 'expect', joy: 'happy',
-        shy: 'shy', sad: 'sad', scared: 'surprised', sleepy: 'doze',
-        pray: 'pray', wave: 'wave', sit: 'sit', frenzy: 'frenzy'
-      }
-    },
-    pajama: {
-      name: '睡衣', short: '睡衣',
-      actor: true,
-      face: 'assets/faces/pajama.png',
-      thumb: 'assets/char/pajama.png',
-      line: '她把睡裙拢了拢，赤脚踩在冰凉的石板上。',
-      exp: {
-        calm: 'pajama', soft: 'pj_smile', smile: 'pj_smile', joy: 'pj_stretch',
-        shy: 'pj_shy', sad: 'pj_pillow', scared: 'pj_pillow', sleepy: 'pj_sleep',
-        pray: 'pj_smile', wave: 'pj_stretch', sit: 'pj_pillow', frenzy: 'pj_pillow'
-      }
-    },
-    qipao: {
-      name: '深廊引蝶', short: '引蝶',
-      actor: true,
-      face: 'assets/faces/qipao_chibi.png',
-      thumb: 'assets/char/qipao.png',
-      line: '她把旗袍的褶子理平，回头看你。',
-      exp: {
-        calm: 'qipao', soft: 'qipao_soft', smile: 'qipao_soft', joy: 'qipao_wave',
-        shy: 'qipao_shy', sad: 'qipao_worry', scared: 'qipao_worry', sleepy: 'qipao_soft',
-        pray: 'qipao_soft', wave: 'qipao_wave', sit: 'qipao', frenzy: 'qipao_worry'
-      }
-    },
-    bride: {
-      name: '誓约', short: '誓约',
-      actor: false,
-      face: 'assets/faces/portrait.jpg',
-      thumb: 'assets/faces/portrait.jpg',
-      line: '她站在教堂中央，捧花里有一朵白玫瑰。'
-    },
-    original: {
-      name: '幽庭寐影', short: '幽庭',
-      actor: false,
-      face: 'assets/faces/original.jpg',
-      thumb: 'assets/faces/original.jpg',
-      line: '花落了一地，她躺在里面，像在等谁走近。'
-    }
-  };
+  // 皮肤从 persona 读。表情映射的键固定，值对应 assets/char 里的文件名。
+  var SKINS = {};
+  (GF.P.skins || []).forEach(function (s) {
+    if (!s || !s.key) return;
+    SKINS[s.key] = {
+      name: s.name || s.key,
+      short: s.short || s.name || s.key,
+      face: s.face || 'assets/char/avatar.png',
+      thumb: s.thumb || 'assets/char/idle.png',
+      line: s.line || '',
+      exp: s.exp || {}
+    };
+  });
+  if (!Object.keys(SKINS).length) {
+    SKINS.main = { name: '常服', short: '常服', face: 'assets/char/avatar.png',
+      thumb: 'assets/char/idle.png', exp: {} };
+  }
+  var SKIN_KEYS = Object.keys(SKINS);
 
-  var IDLE_LINES = [
-    '她把珍珠链绕在指尖，一圈，又一圈。',
-    '一片花瓣落在她肩上，她没有拂开。',
-    '她在数远处亮着的窗。',
-    '她把手贴在玻璃上，看自己的影子。',
-    '她低着头，像在背一段很久以前的誓词。',
-    '她抬眼看了你一下，又很快移开。'
-  ];
+  var IDLE_LINES = (GF.P.idleLines && GF.P.idleLines.length) ? GF.P.idleLines
+    : ['她安静地待着，等你先开口。'];
 
   var state = load();
   GF.state.aff = state.aff;
@@ -77,7 +36,7 @@
   var modal = $('#modal');
   var modalCard = $('#modalCard');
   var typingEl = $('#typing');
-  var currentSkin = SKINS[state.skin] ? state.skin : 'vow';
+  var currentSkin = SKINS[state.skin] ? state.skin : SKIN_KEYS[0];
   var lastActivity = Date.now();
   var speaking = false;
 
@@ -85,9 +44,8 @@
 
   function load() {
     var base = {
-      skin: 'vow', aff: 30, pats: 0, visits: 0, lastVisit: 0,
+      skin: SKIN_KEYS[0], aff: 30, pats: 0, visits: 0, lastVisit: 0,
       tts: false, reminders: [], log: [],
-      study: { on: true, fired: {}, days: {} },
       llm: { on: false, base: 'https://api.openai.com/v1', key: '', model: 'gpt-4o-mini' },
       touches: {}, skinSeen: {}, lastGreetDay: '', lastIdleVoice: 0
     };
@@ -459,7 +417,16 @@
     if (x) x.addEventListener('click', closeModal);
   }
 
-  function closeModal() { stopRadio(); modal.hidden = true; modalCard.innerHTML = ''; }
+  var closeHooks = [];
+
+  function closeModal() {
+    closeHooks.splice(0).forEach(function (fn) {
+      try { fn(); } catch (e) {}
+    });
+    stopRadio();
+    modal.hidden = true;
+    modalCard.innerHTML = '';
+  }
 
   modal.addEventListener('click', function (e) {
     var hot = e.target.closest ? e.target.closest('[data-z]') : null;
@@ -640,7 +607,7 @@
     { t: 13.55, d: 0.12, ns: [74] }
   ];
 
-  // 瓦格纳《婚礼合唱》开头，C 大调，按 4/4 的附点节奏
+  // 进行曲式：C 大调，4/4 附点节奏，音高与时长由曲目配置给
   var MARCH = [
     { f: 392.00, d: 0.5 }, { f: 523.25, d: 1.5 }, { f: 523.25, d: 0.5 },
     { f: 587.33, d: 0.5 }, { f: 523.25, d: 0.5 }, { f: 659.25, d: 1.5 }, { f: 587.33, d: 2.0 },
@@ -875,6 +842,171 @@
     });
   }
 
+  /* 通用小游戏积木：给文案就变成她的专属玩法，不绑定任何角色设定。 */
+
+  function openMemory(cfg) {
+    var pairs = cfg.pairs || [];
+    if (!pairs.length) {
+      return openModal('<button class="x-btn" data-close type="button">×</button><h3>' +
+        escapeHtml(cfg.name || '配对') + '</h3><p class="sub">这个互动还没配成对的词。</p>');
+    }
+    var deck = [];
+    pairs.forEach(function (p, idx) {
+      deck.push({ id: String(idx), face: p.a || '' });
+      deck.push({ id: String(idx), face: p.b || '' });
+    });
+    deck.sort(function () { return Math.random() - 0.5; });
+    openModal('<button class="x-btn" data-close type="button">×</button>' +
+      '<h3>' + escapeHtml(cfg.title || cfg.name || '') + '</h3>' +
+      '<p class="sub">' + escapeHtml(cfg.sub || '') + '</p>' +
+      '<div class="mem-grid" id="memGrid"></div>' +
+      '<div class="btn-row"><button class="btn" data-close type="button">收起</button></div>');
+    var grid = modalCard.querySelector('#memGrid');
+    var open = [], lock = false, left = pairs.length;
+    deck.forEach(function (d) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mem-card';
+      b.dataset.id = d.id;
+      b.innerHTML = '<span>' + escapeHtml(d.face || '') + '</span>';
+      b.addEventListener('click', function () {
+        if (lock || b.classList.contains('is-open') || b.classList.contains('is-done')) return;
+        b.classList.add('is-open');
+        open.push(b);
+        if (open.length < 2) return;
+        lock = true;
+        var a = open[0], c = open[1];
+        if (a.dataset.id === c.dataset.id) {
+          setTimeout(function () {
+            a.classList.add('is-done');
+            c.classList.add('is-done');
+            open = [];
+            lock = false;
+            left -= 1;
+            if (!left) herSay(cfg.done || '收完了。', { exp: 'smile', mood: 'smile' });
+          }, 300);
+        } else {
+          setTimeout(function () {
+            a.classList.remove('is-open');
+            c.classList.remove('is-open');
+            open = [];
+            lock = false;
+          }, 680);
+        }
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  function openRhythm(cfg) {
+    var dots = cfg.dots || 4;
+    var rounds = cfg.rounds || 6;
+    var tempo = cfg.tempo || 900;
+    var html = '<button class="x-btn" data-close type="button">×</button>' +
+      '<h3>' + escapeHtml(cfg.title || cfg.name || '') + '</h3>' +
+      '<p class="sub">' + escapeHtml(cfg.sub || '灯亮的时候点它。') + '</p>' +
+      '<div class="rhythm-grid" id="rhythmGrid"></div>' +
+      '<p class="rhythm-note" id="rhythmNote">还没开始</p>' +
+      '<div class="btn-row"><button class="btn primary" id="rhythmStart" type="button">开始</button>' +
+      '<button class="btn" data-close type="button">收起</button></div>';
+    openModal(html);
+    var grid = modalCard.querySelector('#rhythmGrid');
+    var note = modalCard.querySelector('#rhythmNote');
+    var nodes = [];
+    for (var i = 0; i < dots; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rhythm-dot';
+      b.dataset.i = String(i);
+      grid.appendChild(b);
+      nodes.push(b);
+    }
+    var hit = 0, done = 0, timer = null, live = null, running = false;
+    nodes.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!running || !live) return;
+        if (b === live) {
+          b.classList.remove('is-lit');
+          hit += 1;
+          live = null;
+          note.textContent = '中了 ' + hit + ' 个';
+        } else {
+          hit = Math.max(0, hit - 1);
+          note.textContent = '点错了，现在是 ' + hit + ' 个';
+        }
+      });
+    });
+    function step() {
+      if (!running) return;
+      if (done >= rounds) {
+        running = false;
+        note.textContent = '结束，中了 ' + hit + ' 个';
+        herSay(hit >= Math.ceil(rounds / 2) ? (cfg.good || '节奏对上了。') : (cfg.miss || '再慢一点点。'),
+          { exp: hit >= Math.ceil(rounds / 2) ? 'joy' : 'soft', mood: 'smile' });
+        return;
+      }
+      done += 1;
+      var pick = nodes[Math.floor(Math.random() * nodes.length)];
+      live = pick;
+      pick.classList.add('is-lit');
+      setTimeout(function () { pick.classList.remove('is-lit'); if (live === pick) live = null; }, 260);
+      timer = setTimeout(step, tempo);
+    }
+    modalCard.querySelector('#rhythmStart').addEventListener('click', function () {
+      if (running) return;
+      running = true; hit = 0; done = 0;
+      note.textContent = '开始';
+      step();
+    });
+    closeHooks.push(function () { running = false; clearTimeout(timer); });
+  }
+
+  function openSort(cfg) {
+    var items = (cfg.items || []).slice();
+    if (!items.length) {
+      return openModal('<button class="x-btn" data-close type="button">×</button><h3>' +
+        escapeHtml(cfg.name || '排序') + '</h3><p class="sub">这个互动还没配顺序。</p>');
+    }
+    var shown = items.slice().sort(function () { return Math.random() - 0.5; });
+    openModal('<button class="x-btn" data-close type="button">×</button>' +
+      '<h3>' + escapeHtml(cfg.title || cfg.name || '') + '</h3>' +
+      '<p class="sub">' + escapeHtml(cfg.sub || '按顺序点过去。点错就从头再来。') + '</p>' +
+      '<div class="sort-row" id="sortRow"></div>' +
+      '<p class="rhythm-note" id="sortNote">0 / ' + items.length + '</p>' +
+      '<div class="btn-row"><button class="btn" data-close type="button">收起</button></div>');
+    var row = modalCard.querySelector('#sortRow');
+    var note = modalCard.querySelector('#sortNote');
+    var expect = 0, btns = [];
+    shown.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sort-chip';
+      b.textContent = t;
+      b.dataset.key = String(items.indexOf(t));
+      b.addEventListener('click', function () {
+        if (b.classList.contains('is-done')) return;
+        if (b.dataset.key !== String(expect)) {
+          expect = 0;
+          btns.forEach(function (x) { x.classList.remove('is-done'); x.classList.remove('is-next'); });
+          note.textContent = '断了。从头来。';
+          return;
+        }
+        b.classList.add('is-done');
+        expect += 1;
+        note.textContent = expect + ' / ' + items.length;
+        btns.forEach(function (x) {
+          x.classList.toggle('is-next', x.dataset.key === String(expect));
+        });
+        if (expect === items.length) {
+          herSay(cfg.done || '对上了。', { exp: 'smile', mood: 'smile' });
+        }
+      });
+      btns.push(b);
+      row.appendChild(b);
+    });
+    btns.forEach(function (x) { x.classList.toggle('is-next', x.dataset.key === '0'); });
+  }
+
   function getModules() { return (GF.P && GF.P.modules) || []; }
 
   function openModule(i) {
@@ -884,6 +1016,9 @@
     if (m.type === 'letter') return openLetter(m);
     if (m.type === 'radio') return openRadio(m);
     if (m.type === 'cards') return openCards(m);
+    if (m.type === 'memory') return openMemory(m);
+    if (m.type === 'rhythm') return openRhythm(m);
+    if (m.type === 'sort') return openSort(m);
     openModal('<button class="x-btn" data-close type="button">×</button><h3>' +
       escapeHtml(m.name || '专属') + '</h3><p class="sub">' + escapeHtml(m.sub || m.line || '') + '</p>');
     if (m.line) herSay(m.line, { exp: 'smile', mood: 'smile' });
@@ -1002,24 +1137,31 @@
     lastPlace: 0, done: false
   };
   var focusBubbleTimer = null;
-  var sceneKey = 'vow';
-  var sceneSkin = 'vow';
+  var sceneKey = 'main';
+  var sceneSkin = 'main';
 
-  var SCENES = {
-    vow: { type: 'art', img: 'assets/scenes/portrait.jpg', skin: 'vow', label: '婚纱' },
-    garden: { type: 'art', img: 'assets/scenes/original.jpg', skin: 'original', label: '幽庭' },
-    corridor: { type: 'art', img: 'assets/scenes/qipao.jpg', skin: 'qipao', label: '深廊' },
-    close: { type: 'art', img: 'assets/scenes/portrait.jpg', skin: 'vow', label: '近景' },
-    cafe: { type: 'room', img: 'assets/scenes/room_cafe.jpg', label: '咖啡馆', painted: true },
-    library: { type: 'room', img: 'assets/scenes/room_library.jpg', label: '图书馆', painted: true },
-    classroom: { type: 'room', img: 'assets/scenes/room_classroom.jpg', label: '教室', painted: true },
-    home: { type: 'room', img: 'assets/scenes/room_home.jpg', label: '家里', painted: true }
-  };
+  var SCENES = {};
+  (GF.P.scenes || []).forEach(function (t) {
+    if (!t || !t.key) return;
+    SCENES[t.key] = {
+      type: t.type || 'art',
+      img: t.img || 'assets/scenes/portrait.jpg',
+      skin: t.skin || SKIN_KEYS[0],
+      label: t.label || t.key,
+      painted: !!t.painted
+    };
+  });
+  if (!Object.keys(SCENES).length) {
+    SCENES.main = { type: 'art', img: 'assets/scenes/portrait.jpg', skin: SKIN_KEYS[0], label: '近景' };
+  }
+  var SCENE_KEYS = Object.keys(SCENES);
+  sceneKey = SCENE_KEYS[0];
+  sceneSkin = SCENES[sceneKey].skin;
 
-  var skinChoice = 'vow';
+  var skinChoice = SKIN_KEYS[0];
 
   function setActorPose(exp) {
-    var s = SKINS[skinChoice] || SKINS.vow;
+    var s = SKINS[skinChoice] || SKINS[SKIN_KEYS[0]];
     var file = (s.exp && s.exp[exp]) || (s.exp && s.exp.calm) || 'idle';
     $('#sceneActor').src = 'assets/char/' + file + '.png';
   }
@@ -1027,7 +1169,7 @@
   function renderDateSkins() {
     var box = $('#dateSkins');
     box.innerHTML = '';
-    ['vow', 'pajama', 'qipao'].forEach(function (key) {
+    SKIN_KEYS.forEach(function (key) {
       var b = document.createElement('button');
       b.type = 'button';
       b.dataset.skin = key;
@@ -1039,7 +1181,7 @@
   }
 
   function setScene(key) {
-    if (!SCENES[key]) key = 'vow';
+    if (!SCENES[key]) key = SCENE_KEYS[0];
     sceneKey = key;
     var def = SCENES[key];
     var room = def.type === 'room';
@@ -1227,7 +1369,7 @@
     if (SCENES[sceneKey] && SCENES[sceneKey].type === 'room') {
       setActorPose('joy');
     } else {
-      var chibiSkin = (SKINS[sceneSkin] && SKINS[sceneSkin].actor) ? sceneSkin : 'vow';
+      var chibiSkin = (SKINS[sceneSkin] && SKINS[sceneSkin].actor) ? sceneSkin : SKIN_KEYS[0];
       var file = (SKINS[chibiSkin].exp && SKINS[chibiSkin].exp.joy) || 'happy';
       $('#endImg').src = 'assets/char/' + file + '.png';
       $('#endImg').hidden = false;
@@ -1390,176 +1532,64 @@
     });
   }
 
-  /* ---------------- 雅思陪跑 ---------------- */
+  /* ---------------- 界面按人设填 ---------------- */
 
-  var BASE_TITLE = document.title;
-  var titleTimer = null;
-
-  function studySessionKey(d) {
-    var h = d.getHours();
-    if (h < 2) {
-      var y = new Date(d);
-      y.setDate(y.getDate() - 1);
-      return dayKey(y);
-    }
-    return dayKey(d);
+  function paintIdentity() {
+    var P = GF.P || {};
+    var title = P.appName || (P.name ? P.name + ' · 陪伴' : '');
+    if (title) document.title = title;
+    var h1 = document.querySelector('.brand-text h1');
+    if (h1) h1.textContent = title || P.name || '';
+    var sub = document.querySelector('.brand-text p');
+    if (sub) sub.textContent = [P.name, P.code].filter(Boolean).join(' · ');
+    var nameEl = document.querySelector('.plate-text .name');
+    if (nameEl) nameEl.textContent = P.name || '';
+    var tagEl = document.querySelector('.plate-text .tag');
+    if (tagEl) tagEl.textContent = [P.title, P.stage].filter(Boolean).join(' · ');
+    var chatStrong = document.querySelector('.chat-title strong');
+    if (chatStrong) chatStrong.textContent = P.stage || title;
+    var focusName = $('#focusName');
+    if (focusName) focusName.textContent = (P.name || '') + ' · 陪着你';
+    var seal = document.querySelector('.seal');
+    if (seal) seal.dataset.mark = (P.name || '').slice(0, 1);
   }
 
-  function studyDay(key) {
-    var k = key || studySessionKey(new Date());
-    if (!state.study.days[k]) state.study.days[k] = { checks: 0, focus: 0, slack: 0 };
-    return state.study.days[k];
-  }
-
-  function flashTitle(msg) {
-    if (titleTimer) return;
-    var on = false;
-    titleTimer = setInterval(function () {
-      document.title = on ? BASE_TITLE : '✦ ' + msg;
-      on = !on;
-    }, 1200);
-    window.addEventListener('focus', function () {
-      clearInterval(titleTimer);
-      titleTimer = null;
-      document.title = BASE_TITLE;
-    }, { once: true });
-  }
-
-  function notifyStudy(line) {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification(GF.P.name + ' · 学习', { body: line, tag: 'study' }); } catch (e) {}
-    }
-    if (document.hidden) flashTitle('该学雅思了');
-  }
-
-  function addStudyActions() {
-    document.querySelectorAll('.qa').forEach(function (n) { n.remove(); });
-    var chips = $('#chips');
-    if (chips) chips.hidden = true;
-    var wrap = document.createElement('div');
-    wrap.className = 'qa';
-    wrap.innerHTML = '<button type="button" data-a="focus">在学</button>' +
-      '<button type="button" data-a="slack">走神了</button>';
-    logEl.appendChild(wrap);
-    scrollLog();
-    wrap.addEventListener('click', function (e) {
-      var b = e.target.closest('button');
-      if (!b) return;
-      wrap.remove();
-      studyAnswer(b.dataset.a);
+  function renderChips() {
+    var box = $('#chips');
+    if (!box) return;
+    box.innerHTML = '';
+    var list = (GF.P.chips && GF.P.chips.length) ? GF.P.chips : ['在吗', '今天怎么样'];
+    list.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = t;
+      box.appendChild(b);
     });
   }
 
-  function studyAnswer(kind) {
-    lastActivity = Date.now();
-    var d = studyDay();
-    if (kind === 'focus') {
-      d.focus += 1;
-      herSay(GF.pick(GF.P.study.praise), { exp: 'joy', mood: 'smile' });
-    } else {
-      d.slack += 1;
-      herSay(GF.pick(GF.P.study.slack), { exp: 'soft', mood: 'calm' });
-    }
-    save();
-    renderStudyStats();
-  }
-
-  function studyFire(hour, opts) {
-    opts = opts || {};
-    lastActivity = Date.now();
-    var line = GF.studyLine(hour);
-    var exp = hour === 1 ? 'sleepy' : (hour === 10 ? 'wave' : (hour >= 22 || hour === 0 ? 'soft' : 'calm'));
-    return herSay(line, { exp: exp, mood: 'calm' }).then(function () {
-      if (hour !== 1) addStudyActions();
-      if (!opts.silent) notifyStudy(line);
-    });
-  }
-
-  function checkStudy() {
-    if (!state.study || !state.study.on) return;
-    var now = new Date();
-    var h = now.getHours();
-    if (!(h >= 10 || h <= 1)) return;
-    var key = studySessionKey(now) + 'T' + h;
-    if (state.study.fired[key]) return;
-    state.study.fired[key] = Date.now();
-    var d = studyDay();
-    d.checks += 1;
-    pruneStudy();
-    save();
-    renderStudyStats();
-    studyFire(h);
-  }
-
-  function pruneStudy() {
-    if (Object.keys(state.study.fired).length > 80) state.study.fired = {};
-    var days = Object.keys(state.study.days).sort();
-    while (days.length > 10) delete state.study.days[days.shift()];
-  }
-
-  function renderStudyStats() {
-    var el = $('#studyChecks');
-    if (!el) return;
-    var d = studyDay();
-    el.textContent = d.checks;
-    $('#studyFocus').textContent = d.focus;
-    $('#studySlack').textContent = d.slack;
-    var st = $('#studyState');
-    if (st) {
-      st.dataset.on = state.study.on ? '1' : '0';
-      st.textContent = state.study.on ? '陪跑中' : '已暂停';
-    }
-    var btn = $('#studyToggle');
-    if (btn) btn.textContent = state.study.on ? '暂停陪跑' : '开始陪跑';
-  }
-
-  function openStudy() {
-    var html = '<button class="x-btn" data-close type="button">×</button>' +
-      '<h3>雅思陪跑</h3>' +
-      '<p class="sub">每天 10:00 开始，每小时来一次，次日 01:00 收工。</p>' +
-      '<div class="study-state" id="studyState" data-on="1">陪跑中</div>' +
-      '<div class="study-stats">' +
-      '<div><b id="studyChecks">0</b><span>今天检查</span></div>' +
-      '<div><b id="studyFocus">0</b><span>在学</span></div>' +
-      '<div><b id="studySlack">0</b><span>走神</span></div>' +
-      '</div>' +
-      '<p class="study-note">页面开着才会提醒。把这个标签页固定住，别让系统把它挂起。</p>' +
-      '<div class="btn-row">' +
-      '<button class="btn primary" id="studyToggle" type="button">暂停陪跑</button>' +
-      '<button class="btn" id="studyNow" type="button">现在检查</button>' +
-      '</div>';
-    openModal(html);
-    renderStudyStats();
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
-    $('#studyToggle').addEventListener('click', function () {
-      state.study.on = !state.study.on;
-      save();
-      renderStudyStats();
-      if (state.study.on) {
-        herSay('那我从十点开始。一个小时来一次，到一点。', { exp: 'soft', mood: 'calm' });
-      } else {
-        herSay('好。我先不催你。想开始的时候，点一下「学习」。', { exp: 'soft', mood: 'calm' });
-      }
-    });
-    $('#studyNow').addEventListener('click', function () {
-      var h = new Date().getHours();
-      if (!(h >= 10 || h <= 1)) h = 15;
-      studyDay().checks += 1;
-      save();
-      renderStudyStats();
-      closeModal();
-      studyFire(h, { silent: true });
+  function buildSceneTabs() {
+    var box = $('#sceneTabs');
+    if (!box) return;
+    box.innerHTML = '';
+    SCENE_KEYS.forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.scene = k;
+      b.textContent = SCENES[k].label;
+      b.classList.toggle('is-on', k === sceneKey);
+      box.appendChild(b);
     });
   }
 
   /* ---------------- 启动 ---------------- */
 
   function boot() {
+    paintIdentity();
     buildSkins();
+    renderChips();
+    buildSceneTabs();
     renderCustomActs();
-    buildPetals();
+    if (GF.P.petals === true) buildPetals();
     var urlSkin = new URLSearchParams(location.search).get('skin');
     if (urlSkin && SKINS[urlSkin]) { state.skin = urlSkin; currentSkin = urlSkin; }
     applySkin(currentSkin, true);
@@ -1612,8 +1642,6 @@
 
     setInterval(checkReminders, 15000);
     setTimeout(checkReminders, 1200);
-    setInterval(checkStudy, 20000);
-    setTimeout(checkStudy, 2500);
 
     $('#idleSub').textContent = dateLine(now) + ' · ' + periodOf(now) + ' · 第 ' + (state.visits + 1) + ' 次见面';
     state.visits += 1;
@@ -1643,7 +1671,6 @@
     if (act === 'companion') openFocus();
     if (b.dataset.module !== undefined) openModule(parseInt(b.dataset.module, 10));
     if (act === 'remind') openRemind();
-    if (act === 'study') openStudy();
   });
 
   $('#focusClose').addEventListener('click', closeFocus);

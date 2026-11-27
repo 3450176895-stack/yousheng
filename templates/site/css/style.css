@@ -337,7 +337,7 @@ body.frenzy .frenzy-flash {
 }
 
 .seal::after {
-  content: "芮";
+  content: attr(data-mark);
   position: absolute;
   inset: 0;
   display: grid;
@@ -2116,3 +2116,51 @@ body[data-skin="bride"] .chat {
 .card-face { text-align: center; }
 .card-face b { display: block; font-size: 15px; margin-bottom: 8px; color: #fff; }
 .card-face p { margin: 0; font-size: 12.5px; line-height: 1.7; color: rgba(255,255,255,.72); }
+
+/* 小游戏积木：配对、节拍、按顺序点。样式中性，配色跟着全局变量走。 */
+.mem-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin: 16px 0 8px;
+}
+.mem-card {
+  aspect-ratio: 3 / 4; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(217, 184, 119, 0.35);
+  background: linear-gradient(160deg, rgba(30, 26, 40, 0.95), rgba(14, 12, 20, 0.95));
+  color: transparent; font-family: var(--serif); font-size: 15px;
+  transition: transform 0.18s ease, background 0.2s ease;
+}
+.mem-card span { pointer-events: none; }
+.mem-card.is-open {
+  color: var(--pearl); background: linear-gradient(160deg, rgba(60, 48, 66, 0.95), rgba(26, 22, 34, 0.95));
+  transform: translateY(-2px);
+}
+.mem-card.is-done {
+  color: rgba(217, 184, 119, 0.5); border-color: rgba(217, 184, 119, 0.15);
+  background: transparent; transform: none; cursor: default;
+}
+.rhythm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0 10px; }
+.rhythm-dot {
+  height: 74px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+.rhythm-dot.is-lit {
+  background: radial-gradient(circle at 50% 50%, rgba(240, 166, 187, 0.85), rgba(207, 139, 163, 0.25));
+  box-shadow: 0 0 18px rgba(240, 166, 187, 0.45);
+}
+.rhythm-note {
+  margin: 4px 0 0; font-size: 12px; letter-spacing: 0.08em;
+  color: rgba(246, 238, 243, 0.55); text-align: center;
+}
+.sort-row { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0 8px; }
+.sort-chip {
+  padding: 9px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
+  color: var(--pearl); font-size: 13px; letter-spacing: 0.04em;
+}
+.sort-chip.is-next { border-color: rgba(217, 184, 119, 0.6); }
+.sort-chip.is-done {
+  color: rgba(217, 184, 119, 0.55); border-color: rgba(217, 184, 119, 0.18);
+  background: transparent; cursor: default;
+}

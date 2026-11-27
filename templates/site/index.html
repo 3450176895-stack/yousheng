@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/char/avatar.png">
 <link rel="stylesheet" href="css/style.css?v=13">
 </head>
-<body data-skin="vow">
+<body data-skin="">
 
 <div class="scene" id="scene"></div>
 <div class="scene-veil"></div>
@@ -76,11 +76,7 @@
 
     <div class="log" id="log" aria-live="polite"></div>
 
-    <div class="chips" id="chips">
-      <button type="button">今天过得怎么样</button>
-      <button type="button">给我讲讲婚礼</button>
-      <button type="button">弹一段给我听</button>
-    </div>
+    <div class="chips" id="chips"></div>
 
     <div class="typing" id="typing" hidden><span></span><span></span><span></span></div>
 
@@ -89,7 +85,6 @@
       <button type="button" data-act="companion"><b>陪伴</b><i>计时陪着</i></button>
       <span id="customActs"></span>
       <button type="button" data-act="remind"><b>提醒</b><i>她会准时</i></button>
-      <button type="button" data-act="study"><b>学习</b><i>每小时一次</i></button>
     </div>
 
     <form class="composer" id="composer" autocomplete="off">
@@ -106,22 +101,13 @@
 </main>
 
 
-<section class="focus" id="focus" data-scene="vow" hidden>
+<section class="focus" id="focus" hidden>
   <button class="focus-close" id="focusClose" type="button" aria-label="退出陪伴">×</button>
-  <div class="focus-stage" id="focusStage" data-scene="vow">
+  <div class="focus-stage" id="focusStage">
     <img class="stage-img" id="stageImg" src="assets/scenes/portrait.jpg" alt="格芮芙">
     <div class="stage-veil" aria-hidden="true"></div>
     <div class="date-top">
-      <div class="scene-tabs" id="sceneTabs">
-        <button type="button" data-scene="vow" class="is-on">婚纱</button>
-        <button type="button" data-scene="garden">幽庭</button>
-        <button type="button" data-scene="corridor">深廊</button>
-        <button type="button" data-scene="close">近景</button>
-        <button type="button" data-scene="cafe">咖啡馆</button>
-        <button type="button" data-scene="library">图书馆</button>
-        <button type="button" data-scene="classroom">教室</button>
-        <button type="button" data-scene="home">家里</button>
-      </div>
+      <div class="scene-tabs" id="sceneTabs"></div>
       <div class="date-skins" id="dateSkins" hidden></div>
     </div>
     <img class="scene-actor" id="sceneActor" alt="" hidden>

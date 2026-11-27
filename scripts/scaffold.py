@@ -26,7 +26,7 @@ TOKENS = {
 }
 
 TEXT_SUFFIXES = {".html", ".css", ".js", ".md", ".json", ".txt", ".svg"}
-KEEP_KEYS = ("name", "code", "appName", "title", "ip", "user")
+KEEP_KEYS = ("name", "code", "appName", "title", "ip", "user", "stage")
 CJK = re.compile("[\u4e00-\u9fff]")
 
 
@@ -44,7 +44,7 @@ def scrub_persona(path: Path) -> int:
                 "   全部台词按人设重写，每条过 references/deai.md。\n"
                 "   句子长短、称呼、礼貌程度按人设定，不要套示例角色的写法。 */\n") + text
     def clean(row: str) -> tuple:
-        keep = re.match(r"^(\s*)(name|title|code|appName|ip|user)\s*:", row)
+        keep = re.match(r"^(\s*)(name|title|code|appName|ip|user|stage)\s*:", row)
         if keep and len(keep.group(1)) <= 4:
             return row, 0
         hit = [0]
@@ -140,6 +140,12 @@ def main() -> int:
     (out / "tools").mkdir(exist_ok=True)
     for name in ("process_ai.py", "apply_scenes.py", "check_assets.py", "check_site.py"):
         shutil.copy2(skill_root / "scripts" / name, out / "tools" / name)
+    # 示例角色的生活场景不带走，只留一张占位等重画
+    for name in ("room_cafe.jpg", "room_library.jpg", "room_classroom.jpg",
+                 "room_home.jpg", "chapel.jpg", "original.jpg", "qipao.jpg"):
+        f = out / "assets" / "scenes" / name
+        if f.exists():
+            f.unlink()
     (out / "assets" / "refs").mkdir(parents=True, exist_ok=True)
     inbox = out / "doubao_inbox"
     inbox.mkdir(exist_ok=True)
